@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<!-- Tells the browser this is an HTML5 document -->
+<html lang="en">
+
+<head>
+  <!-- Character encoding so emojis and special characters display correctly -->
+  <meta charset="UTF-8"/>
+  <!-- Makes the page scale properly on mobile screens -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <!-- Title shown in the browser tab -->
+  <title>Happy Birthday!</title>
+
+  <style>
+
+    /* ============================================================
+       ANIMATIONS
+       These are reusable animations called by name further below
+       ============================================================ */
+
+    /* Makes the candle flame wobble like a real flame */
+    @keyframes flicker {
+      0%,100% { transform: scaleY(1) scaleX(1); }
+      50%      { transform: scaleY(1.2) scaleX(0.8); }
+    }
+
+    /* Makes the title text gently pulse its letter spacing */
+    @keyframes shimmer {
+      0%,100% { opacity:.85; letter-spacing:3px; }
+      50%      { opacity:1;   letter-spacing:5px; }
+    }
+
+    /* Makes the background hearts slowly float upward and fade */
+    @keyframes bgFloat {
+      0%   { opacity:0; transform:translateY(10px); }
+      15%  { opacity:.12; }
+      85%  { opacity:.12; }
+      100% { opacity:0; transform:translateY(-80px); }
+    }
+
+    /* Makes the burst hearts pop outward then fade away */
+    @keyframes heartPop {
+      0%   { opacity:0; transform:scale(0); }
+      20%  { opacity:1; transform:scale(1.3); }
+      100% { opacity:0; transform:scale(.7) translateY(-110px); }
+    }
+
+    /* Makes confetti pieces fall from the top of the screen */
+    @keyframes confettiFall {
+      from { transform:translateY(-10px) rotate(0deg);   opacity:1; }
+      to   { transform:translateY(110vh) rotate(720deg); opacity:0; }
+    }
+
+    /* Makes the letter grow out from the middle of the cake (like a book opening) */
+    @keyframes letterGrow {
+      0%   { opacity:0; transform:translateX(-50%) scaleY(0); }
+      60%  { opacity:1; }
+      100% { opacity:1; transform:translateX(-50%) scaleY(1); }
+    }
+
+
+    /* ============================================================
+       RESET & BASE
+       ============================================================ */
+
+    /* Remove default margin/padding from every element */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    /* Make html and body fill the full screen */
+    html, body {
+      width: 100%;
+      height: 100%;
+    }
+
+
+    /* ============================================================
+       MAIN SCENE — the full-screen background container
+       ============================================================ */
+    .scene {
+      width: 100vw;            /* full viewport width */
+      min-height: 100vh;       /* at least full viewport height */
+      /* pink-to-lavender gradient background */
+      background: linear-gradient(155deg, #fff0f5 0%, #fff8fc 55%, #f3f0ff 100%);
+      display: flex;           /* use flexbox to center children */
+      flex-direction: column;  /* stack children vertically */
+      align-items: center;     /* center horizontally */
+      justify-content: center; /* center vertically */
+      position: relative;      /* needed so absolute children position correctly */
+      overflow: hidden;        /* hide hearts/confetti that go off-screen */
+      padding: 40px 20px;
+      font-family: Georgia, serif;
+    }
+
+
+    /* ============================================================
+       BACKGROUND HEARTS
+       The container that holds the faint floating hearts in the bg
+       ============================================================ */
+    .bg-hearts {
+      position: absolute; /* sits behind everything */
+      inset: 0;           /* fills the entire scene */
+      pointer-events: none; /* clicks pass through it */
+      overflow: hidden;
+    }
+
+    /* Each individual background heart */
+    .bgheart {
+      position: absolute;
+      opacity: 0; /* starts invisible; animation handles the fade */
+      animation: bgFloat linear infinite; /* floats upward forever */
+      color: #e05; /* red-pink color */
+    }
+
+
+    /* ============================================================
+       TITLE & SUBTITLE
+       ============================================================ */
+
+    /* "Happy Birthday!" heading */
+    .title {
+      font-size: 52px;
+      font-weight: 700;
+      color: #d63384;
+      text-align: center;
+      margin-bottom: 8px;
+      animation: shimmer 3s ease-in-out infinite; /* gentle pulse */
+    }
+
+    /* Smaller text under the title */
+    .subtitle {
+      font-size: 18px;
+      color: #b05080;
+      opacity: .7;
+      margin-bottom: 52px;
+      text-align: center;
+    }
+
+
+    /* ============================================================
+       CAKE WRAPPER
+       Groups the candles, two cake halves, and the letter together
+       ============================================================ */
+    .cake-wrap {
+      position: relative;      /* so the letter can be absolutely positioned inside */
+      display: flex;
+      flex-direction: column;  /* stack candles → top half → bottom half */
+      align-items: center;
+      cursor: pointer;         /* shows a hand cursor so the user knows it's clickable */
+    }
+
+
+    /* ============================================================
+       CANDLES
+       ============================================================ */
+
+    /* Row of candles sitting above the cake top */
+    .candles {
+      display: flex;
+      justify-content: center;
+      gap: 28px; /* space between candles */
+      margin-bottom: 4px;
+      /* smooth upward movement when cake opens */
+      transition: transform .7s cubic-bezier(.4,0,.2,1), opacity .4s;
+    }
+
+    /* One candle = flame on top + colored stick below */
+    .candle {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* The flame: a radial gradient shaped like a teardrop */
+    .flame {
+      width: 13px;
+      height: 20px;
+      background: radial-gradient(ellipse at 50% 70%, #fff7a0, #ffcc00 40%, #ff6600 80%, transparent);
+      border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+      animation: flicker .65s ease-in-out infinite alternate; /* wobbles */
+    }
+
+    /* The candle stick */
+    .wick {
+      width: 9px;
+      height: 28px;
+      border-radius: 3px 3px 1px 1px;
+      background: linear-gradient(to right, #ff99cc, #ff55aa, #ff99cc);
+    }
+
+
+    /* ============================================================
+       CAKE TOP HALF
+       This is the upper section of the cake.
+       When the cake opens it moves UP and becomes taller & narrower.
+       ============================================================ */
+    .half-top {
+      width: 220px;
+      height: 65px;
+      background: linear-gradient(to right, #ff80b0, #ff99cc, #ff80b0);
+      border-radius: 6px 6px 0 0; /* rounded top corners */
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      padding: 0 16px;
+      transform-origin: bottom center; /* folds from the bottom edge */
+      /* animate width, height, and position when .open is added */
+      transition: transform .7s cubic-bezier(.4,0,.2,1),
+                  width   .7s cubic-bezier(.4,0,.2,1),
+                  height  .7s cubic-bezier(.4,0,.2,1);
+      position: relative;
+      z-index: 3; /* sits above the letter while closed */
+      flex-shrink: 0;
+    }
+
+    /* White frosting strip along the very top of the cake */
+    .half-top::after {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 22px;
+      background: linear-gradient(to bottom, #fff, #ffe0f0);
+      border-radius: 40% 40% 0 0;
+    }
+
+
+    /* ============================================================
+       CAKE BOTTOM HALF
+       Mirror of the top — moves DOWN and becomes taller & narrower.
+       ============================================================ */
+    .half-bottom {
+      width: 220px;
+      height: 65px;
+      background: linear-gradient(to right, #ff99cc, #ffb3d9, #ff99cc);
+      border-radius: 0 0 8px 8px; /* rounded bottom corners */
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      padding: 0 16px;
+      transform-origin: top center; /* folds from the top edge */
+      transition: transform .7s cubic-bezier(.4,0,.2,1),
+                  width   .7s cubic-bezier(.4,0,.2,1),
+                  height  .7s cubic-bezier(.4,0,.2,1);
+      position: relative;
+      z-index: 3;
+      flex-shrink: 0;
+    }
+
+    /* Small white dot decorations on the cake tiers */
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #fff;
+      opacity: .75;
+    }
+
+
+    /* ============================================================
+       OPEN STATE
+       These rules apply when JavaScript adds the class "open"
+       to .cake-wrap — they trigger the folding animation.
+       ============================================================ */
+
+    /* Top half slides up and becomes taller + narrower */
+   .cake-wrap.open .half-top {
+    transform: translateY(-300px);   /* ← bigger negative number = higher up */
+    width: 600px;
+    height: 70px;
+}
+
+    /* Bottom half slides down and becomes taller + narrower */
+  .cake-wrap.open .half-bottom {
+    transform: translateY(300px);   /* ← positive = downward */
+    width: 600px;
+    height: 70px;
+}
+
+    /* Candles follow the top half upward */
+    .cake-wrap.open .candles {
+      transform: translateY(-300px);
+    }
+
+
+    /* ============================================================
+       LETTER CARD
+       Hidden inside the cake. Grows from the center when revealed.
+       ============================================================ */
+    .letter-card {
+      position: absolute;  /* floats inside .cake-wrap */
+      top: 50%;            /* vertically centered in the cake */
+      left: 50%;
+      /* starts squished to nothing (scaleY 0) */
+      transform: translateX(-50%) scaleY(0);
+      transform-origin: center center; /* grows from its own center */
+      width: 600px;
+      background: #fff;
+      border-radius: 16px;
+      border: 1.5px solid #ffcce8;
+      padding: 36px 36px 28px;
+      box-shadow: 0 8px 40px rgba(214,51,132,.22);
+      opacity: 0;            /* invisible until the animation plays */
+      pointer-events: none;  /* not clickable while hidden */
+      z-index: 2;            /* behind the cake halves (z-index 3) while closed */
+      margin-top: -230px;    /* pull it up so it sits between the two halves */
+    }
+
+    /* When JS adds class "show", the letterGrow animation plays */
+    .letter-card.show {
+      animation: letterGrow .6s .55s cubic-bezier(.2,.8,.2,1) forwards;
+      /* .55s delay = waits for the cake to open first */
+      pointer-events: auto; /* now the user can click/edit the textarea */
+    }
+
+    /* Small pink stamp in the top-right corner of the letter */
+    .letter-stamp {
+      position: absolute;
+      top: -16px; right: 16px;
+      width: 34px; height: 42px;
+      background: #ff6faa;
+      border-radius: 2px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 17px;
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(255,111,170,.4);
+    }
+
+    /* "A little note for you" heading inside the letter */
+    .letter-title {
+      font-size: 20px;
+      font-weight: 600;
+      color: #d63384;
+      margin-bottom: 16px;
+      text-align: center;
+    }
+
+    /* The editable textarea where the personal message lives */
+    .letter-body {
+      font-size: 17px;
+      color: #6b2550;
+      line-height: 1.85;
+      border: none;
+      background: transparent;
+      width: 100%;
+      resize: none;    /* hides the resize handle */
+      outline: none;
+      font-family: Georgia, serif;
+    }
+    .letter-body:focus { outline: none; }
+
+
+    /* ============================================================
+       HEART BURST CONTAINER
+       An invisible zero-size div at the center of the cake.
+       JS creates heart elements inside it that fly outward.
+       ============================================================ */
+    .hearts-burst {
+      position: absolute;
+      top: 50%; left: 50%;
+      width: 0; height: 0;   /* no size — hearts use absolute positioning */
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    /* Each individual burst heart flying outward */
+    .burst-heart {
+      position: absolute;
+      animation: heartPop 1.4s ease-out forwards;
+    }
+
+
+    /* ============================================================
+       CLOSE BUTTON
+       Hidden by default. JS adds class "show" to reveal it.
+       ============================================================ */
+    .close-btn {
+      display: none; /* hidden until cake is open */
+      margin-top: 32px;
+      padding: 12px 34px;
+      background: transparent;
+      border: 1.5px solid #d63384;
+      color: #d63384;
+      border-radius: 50px;
+      font-size: 15px;
+      cursor: pointer;
+      transition: background .15s, color .15s;
+      font-family: Georgia, serif;
+    }
+    .close-btn:hover { background: #d63384; color: #fff; }
+    .close-btn.show  { display: block; } /* JS adds this to show the button */
+
+
+    /* ============================================================
+       CONFETTI PIECES
+       Created by JS and dropped from the top of the screen.
+       ============================================================ */
+    .confetti-piece {
+      position: fixed;   /* fixed so they fall over the whole viewport */
+      opacity: 0;
+      animation: confettiFall linear forwards;
+      pointer-events: none;
+      z-index: 999;      /* on top of everything */
+    }
+
+
+    /* ============================================================
+       RESPONSIVE — PHONE
+       Scales the cake, letter, and text for small screens
+       ============================================================ */
+    @media (max-width: 600px) {
+
+      .scene {
+        padding: 24px 12px;
+        justify-content: flex-start;
+        padding-top: 48px;
+      }
+
+      .title { font-size: 32px; }
+
+      .subtitle {
+        font-size: 14px;
+        margin-bottom: 36px;
+      }
+
+      .candles { gap: 16px; }
+
+      /* Cake halves: smaller closed size */
+      .half-top,
+      .half-bottom {
+        width: 160px;
+        height: 52px;
+      }
+
+      /* When open, spread to nearly full phone width */
+      .cake-wrap.open .half-top {
+        width: calc(100vw - 32px);
+        transform: translateY(-220px);
+        height: 60px;
+      }
+
+      .cake-wrap.open .half-bottom {
+        width: calc(100vw - 32px);
+        transform: translateY(220px);
+        height: 60px;
+      }
+
+      /* Candles travel with the scaled top half */
+      .cake-wrap.open .candles {
+        transform: translateY(-220px);
+      }
+
+      /* Letter fits phone width */
+      .letter-card {
+        width: calc(100vw - 32px);
+        padding: 24px 18px 18px;
+        margin-top: -160px;
+      }
+
+      .letter-title {
+        font-size: 15px;
+        margin-bottom: 10px;
+      }
+
+      .letter-body {
+        font-size: 13px;
+        line-height: 1.7;
+      }
+
+      .letter-stamp {
+        width: 26px;
+        height: 32px;
+        font-size: 13px;
+        top: -12px;
+        right: 12px;
+      }
+
+      .close-btn {
+        font-size: 13px;
+        padding: 10px 24px;
+        margin-top: 20px;
+      }
+    }
+
+  </style>
+</head>
+
+<body>
+
+  <!-- ============================================================
+       HTML STRUCTURE
+       ============================================================ -->
+
+  <!-- Main full-screen container -->
+  <div class="scene" id="scene">
+
+    <!-- Background hearts container (filled by JavaScript) -->
+    <div class="bg-hearts" id="bgHearts"></div>
+
+    <!-- Page title -->
+    <div class="title">Happy Birthday!</div>
+    <!-- Subtitle underneath -->
+
+    <!-- The whole cake (candles + top half + letter + bottom half).
+         onclick="openCake()" triggers the opening animation when clicked. -->
+    <div class="cake-wrap" id="cakeWrap" onclick="openCake()">
+
+      <!-- Three candles sitting on top of the cake -->
+      <div class="candles" id="candles">
+        <div class="candle"><div class="flame"></div><div class="wick"></div></div>
+        <div class="candle"><div class="flame"></div><div class="wick"></div></div>
+        <div class="candle"><div class="flame"></div><div class="wick"></div></div>
+      </div>
+
+      <!-- Top cake tier — folds upward when opened -->
+      <div class="half-top" id="halfTop">
+        <!-- Decorative white dots -->
+        <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+        <div class="dot"></div><div class="dot"></div>
+      </div>
+
+      <!-- ✏️ THE LETTER — edit your message in the textarea below -->
+      <div class="letter-card" id="letterCard">
+        <!-- Pink stamp decoration -->
+        <div class="letter-stamp">♡</div>
+        <!-- Letter heading -->
+        <div class="letter-title">A little letter for my love ✨</div>
+        <!-- Editable message — change this text to personalise! -->
+        <textarea class="letter-body" rows="12">My dearest Princesse,
+
+❤️ Happy birthday ❤️ to you my beautiful hot woman, I hope u will live a long and happy life with me.
+On this special day, I want you to know how much you mean to me. Your smile enlightens me and my day and your laugh is my favourite sound.
+You are the best thing that ever happened to me, You are and you always will be my favorite person of all time. 
+I want you to know that I love you so much, I never ever stopped loving you and no matter what happens I will always love you. There are no words that can explain how much I care about you and how much you mean to me.
+I have loved you from the moment I first saw you, I have loved you everytime we called, everytime we've been togetherand everytime we've been apart.
+You are my heart, my reason for smiling. I am the luckiest man to have the most beautiful and caring person with me. I just want the beautiful woman to walk next to me and hold my hand. 
+Years may pass bus my love for you grows strong every day, I stilll get excited by the little things, your laugh, your smile the way yo talk to me. 
+loving you has taught me patience, we went through alot together and it made us grow stonger, for me atleast I learned alot. You are my fovatire feeling and my heart always looks for you first thing in the morning. 
+With you I don't have to pretend to be someone else, you see how I am sometimes and you still love me with all your heart. 
+Inshallah we will meet soon, we can be together and do alot of fun things.
+
+With all my love ♡</textarea>
+      </div>
+
+      <!-- Bottom cake tier — folds downward when opened -->
+      <div class="half-bottom" id="halfBottom">
+        <!-- Decorative white dots -->
+        <div class="dot"></div><div class="dot"></div>
+        <div class="dot"></div><div class="dot"></div>
+      </div>
+
+      <!-- Zero-size anchor point for the heart burst (JS fills this) -->
+      <div class="hearts-burst" id="heartsBurst"></div>
+
+    </div><!-- end .cake-wrap -->
+
+    <!-- Close button — hidden until the cake is open -->
+    <button class="close-btn" id="closeBtn" onclick="closeCake()">Close ✦</button>
+
+  </div><!-- end .scene -->
+
+
+  <!-- ============================================================
+       JAVASCRIPT
+       ============================================================ -->
+  <script>
+
+    // Arrays used when spawning random hearts and confetti
+    const HEARTS = ['♡','♥','❤','💕','💗','💖','💓'];
+    const COLORS = ['#ff6faa','#ff99cc','#ff55aa','#d63384','#e83e8c','#ffb3d9'];
+
+    // Helper: returns a random number between a and b
+    function rand(a, b) { return Math.random() * (b - a) + a; }
+
+
+    /* ----------------------------------------------------------
+       CREATE BACKGROUND HEARTS
+       Generates 22 heart characters scattered around the background.
+       Each gets a random position, size, and animation timing.
+    ---------------------------------------------------------- */
+    const bg = document.getElementById('bgHearts');
+    for (let i = 0; i < 22; i++) {
+      const h = document.createElement('div');
+      h.className = 'bgheart';
+      h.textContent = HEARTS[i % HEARTS.length]; // cycle through heart types
+      h.style.left             = rand(2, 96) + '%';
+      h.style.top              = rand(2, 96) + '%';
+      h.style.fontSize         = rand(12, 28) + 'px';
+      h.style.animationDuration = rand(5, 10) + 's';  // slow float
+      h.style.animationDelay   = rand(0, 8) + 's';    // staggered start
+      bg.appendChild(h);
+    }
+
+
+    /* ----------------------------------------------------------
+       STATE
+       isOpen tracks whether the cake is currently open,
+       so a second click doesn't re-trigger the animation.
+    ---------------------------------------------------------- */
+    let isOpen = false;
+
+
+    /* ----------------------------------------------------------
+       openCake()
+       Called when the user clicks the cake.
+       1. Adds "open" class → CSS transitions fold the halves
+       2. After 500ms (halves are moving) → shows the letter
+       3. Also triggers hearts burst and confetti
+       4. After 950ms → shows the Close button
+    ---------------------------------------------------------- */
+    function openCake() {
+      if (isOpen) return; // already open, do nothing
+      isOpen = true;
+
+      const wrap   = document.getElementById('cakeWrap');
+      const letter = document.getElementById('letterCard');
+      const btn    = document.getElementById('closeBtn');
+
+      wrap.onclick = null; // disable further clicks while animating
+
+      // Trigger the CSS open-state rules (halves fold out)
+      wrap.classList.add('open');
+
+      // Wait for the fold animation to start, then reveal the letter
+      setTimeout(() => {
+        letter.classList.add('show'); // triggers letterGrow animation
+        spawnHearts();                // burst hearts from the center
+        launchConfetti();             // rain confetti from the top
+      }, 500);
+
+      // Show the close button slightly after
+      setTimeout(() => btn.classList.add('show'), 950);
+    }
+
+
+    /* ----------------------------------------------------------
+       closeCake()
+       Called when the user clicks the Close button.
+       Reverses everything: hides the letter, closes the halves,
+       hides the button, then re-enables clicking after 800ms.
+    ---------------------------------------------------------- */
+    function closeCake() {
+      const wrap   = document.getElementById('cakeWrap');
+      const letter = document.getElementById('letterCard');
+      const btn    = document.getElementById('closeBtn');
+
+      // Instantly reset the letter back to invisible/squished
+      letter.classList.remove('show');
+      letter.style.animation  = 'none';
+      letter.style.opacity    = '0';
+      letter.style.transform  = 'translateX(-50%) scaleY(0)';
+
+      // Remove "open" class → CSS transitions fold the halves back
+      wrap.classList.remove('open');
+
+      // Hide the close button
+      btn.classList.remove('show');
+
+      // After the fold-back transition finishes, re-enable clicking
+      setTimeout(() => {
+        letter.style.animation = ''; // clear the inline override
+        wrap.onclick = openCake;
+        isOpen = false;
+      }, 800);
+    }
+
+
+    /* ----------------------------------------------------------
+       spawnHearts()
+       Creates heart emojis that burst outward from the cake center.
+       Each heart flies at a different angle, like an explosion.
+    ---------------------------------------------------------- */
+    function spawnHearts() {
+      const container = document.getElementById('heartsBurst');
+      // Angles in degrees — spread hearts around 180° arc upward
+      const angles = [-70, -45, -20, 0, 20, 45, 70, -55, 55];
+
+      angles.forEach((angle, i) => {
+        const h = document.createElement('div');
+        h.className = 'burst-heart';
+        h.textContent = HEARTS[i % HEARTS.length];
+
+        // Convert angle to x/y offset using trigonometry
+        const dist = rand(55, 120);          // how far the heart flies
+        const rad  = angle * Math.PI / 180;  // degrees → radians
+        h.style.left     = (Math.sin(rad) * dist) + 'px';  // horizontal offset
+        h.style.top      = (-Math.abs(Math.cos(rad)) * dist * .7) + 'px'; // upward offset
+        h.style.fontSize = rand(14, 26) + 'px';
+        h.style.color    = COLORS[Math.floor(rand(0, COLORS.length))];
+        h.style.animationDelay = rand(0, .2) + 's'; // slight stagger
+
+        container.appendChild(h);
+        // Remove the heart element after its animation finishes
+        setTimeout(() => h.remove(), 1700);
+      });
+    }
+
+
+    /* ----------------------------------------------------------
+       launchConfetti()
+       Creates 55 confetti squares/circles that fall from the top.
+       Each has a random color, size, speed, and delay.
+    ---------------------------------------------------------- */
+    function launchConfetti() {
+      const colors = ['#ff6faa','#ffd700','#a78bfa','#34d399','#ff99cc','#60a5fa','#f87171'];
+
+      for (let i = 0; i < 55; i++) {
+        const p = document.createElement('div');
+        p.className = 'confetti-piece';
+        p.style.left              = rand(5, 95) + '%';    // random horizontal start
+        p.style.top               = '-10px';              // starts just above screen
+        p.style.background        = colors[Math.floor(rand(0, colors.length))];
+        p.style.width             = rand(7, 13) + 'px';
+        p.style.height            = rand(7, 13) + 'px';
+        p.style.animationDuration = rand(1.6, 3.5) + 's'; // fast or slow fall
+        p.style.animationDelay    = rand(0, 1.3) + 's';   // staggered rain effect
+        p.style.borderRadius      = Math.random() > .5 ? '50%' : '2px'; // circle or square
+
+        document.body.appendChild(p);
+        // Clean up the element after it finishes falling
+        setTimeout(() => p.remove(), 5500);
+      }
+    }
+
+  </script>
+</body>
+</html>
